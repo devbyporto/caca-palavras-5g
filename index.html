@@ -1,0 +1,433 @@
+html
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Caça-Palavras • 4G & 5G (SENAI)</title>
+<style>
+  :root{
+    --bg:#f3f6f9;
+    --panel:#ffffff;
+    --accent:#0b5bd7; /* azul SENAI-like */
+    --accent-2:#f39c12; /* laranja para destaque */
+    --found:#9be3a6;
+    --text:#222;
+    --muted:#6b7280;
+  }
+  body{
+    background:var(--bg);
+    font-family:Inter, "Segoe UI", Roboto, Arial, sans-serif;
+    margin:0; padding:20px;
+    color:var(--text);
+    display:flex;
+    justify-content:center;
+  }
+  .wrap{
+    width:100%;
+    max-width:1100px;
+    background:var(--panel);
+    border-radius:10px;
+    box-shadow:0 6px 20px rgba(20,30,60,0.08);
+    padding:18px;
+    display:grid;
+    grid-template-columns: 1fr 360px;
+    gap:18px;
+  }
+  header{grid-column:1/-1; display:flex; align-items:center; justify-content:space-between;}
+  h1{font-size:20px; margin:0;}
+  p.lead{margin:6px 0 0; color:var(--muted); font-size:14px;}
+  .grid-area{
+    padding:10px;
+    border-radius:8px;
+    background:linear-gradient(180deg,#fbfdff,#f7fbff);
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+  }
+  table#grid{border-collapse:collapse; user-select:none;}
+  td.letter{
+    width:40px; height:40px; text-align:center; vertical-align:middle;
+    font-weight:600; font-size:18px; border-radius:6px;
+    border:1px solid rgba(15,23,42,0.06); cursor:pointer;
+    background:transparent;
+    transition: background .12s, transform .06s;
+  }
+  td.letter:hover{transform:translateY(-2px);}
+  td.selected{background:rgba(11,91,215,0.12);}
+  td.found{background:var(--found); color:#044f20;}
+  .sidebar{
+    padding:14px;
+    border-radius:8px;
+    background:linear-gradient(180deg,#ffffff,#fbfbff);
+    display:flex;
+    flex-direction:column;
+    gap:12px;
+  }
+  .panel-row{display:flex; justify-content:space-between; align-items:center;}
+  .timer{font-size:20px; font-weight:700; color:var(--accent);}
+  .btn{
+    background:var(--accent);
+    color:white; padding:8px 12px; border-radius:6px;
+    border:none; cursor:pointer; font-weight:600;
+  }
+  .btn.secondary{background:transparent; border:1px solid rgba(11,91,215,0.12); color:var(--accent);}
+  .words{
+    display:grid; gap:6px; grid-template-columns:1fr 70px;
+    align-items:center;
+  }
+  .word-item{padding:6px 8px; border-radius:6px; background:#f6f8ff; color:#0b3b8c; font-weight:600; font-size:14px;}
+  .word-found{background:var(--found); color:#044f20; text-decoration:line-through;}
+  .meta{font-size:13px; color:var(--muted);}
+  .footer{grid-column:1/-1; display:flex; justify-content:space-between; align-items:center; margin-top:6px;}
+  @media(max-width:920px){
+    .wrap{grid-template-columns:1fr; padding:14px;}
+    .sidebar{order:2;}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <h1>Caça-Palavras • Tema: 4G e 5G (SENAI)</h1>
+      <p class="lead">Encontre as palavras relacionadas a redes, velocidade, latência e IoT. Selecione início e fim da palavra.</p>
+    </div>
+    <div style="text-align:right">
+    </div>
+  </header>
+
+  <div class="grid-area">
+    <div style="margin-bottom:10px; display:flex; gap:8px; align-items:center;">
+      <div style="font-weight:700; color:var(--muted)">Instruções:</div>
+      <div class="meta">Clique na primeira letra e depois na última (horiz/vert/diag).</div>
+    </div>
+
+    <div id="boardWrapper" style="overflow:auto;">
+      <table id="grid" aria-label="Caça palavras"></table>
+    </div>
+    <div style="margin-top:10px; display:flex; gap:8px; align-items:center;">
+      <button id="resetBtn" class="btn secondary">Reiniciar</button>
+      <button id="showSolution" class="btn">Mostrar solução</button>
+      <div style="flex:1"></div>
+      <div class="meta">Palavras: <span id="totalWords">0</span></div>
+    </div>
+  </div>
+
+  <aside class="sidebar">
+    <div class="panel-row">
+      <div>
+        <div class="meta">Tempo</div>
+        <div class="timer" id="timer">00:00</div>
+      </div>
+      <div style="text-align:right">
+        <div class="meta">Encontradas</div>
+        <div style="font-weight:800" id="foundCount">0</div>
+      </div>
+    </div>
+
+    <div>
+      <div class="meta" style="margin-bottom:6px">Lista de palavras</div>
+      <div class="words" id="wordList"></div>
+    </div>
+
+    <div style="display:flex; gap:8px;">
+      <button id="startBtn" class="btn">Iniciar jogo</button>
+      <button id="pauseBtn" class="btn secondary">Pausar</button>
+    </div>
+
+    <div style="margin-top:6px;">
+      <div class="meta">Dicas:</div>
+      <ul style="margin:6px 0 0 18px; color:var(--muted)">
+        <li>Selecione sempre em linha reta (horiz/vert/diag).</li>
+      </ul>
+    </div>
+
+    <div style="margin-top:6px; font-size:12px; color:var(--muted)">
+      Desenvolvido para o seminário sobre <strong>4G & 5G</strong>.
+    </div>
+  </aside>
+
+</div>
+
+<script>
+/* ======= Configurações ======= */
+const SIZE = 15;
+const WORDS = [
+  "5G","4G","LATENCIA","VELOCIDADE","CONECTIVIDADE",
+  "REDE","DOWNLOAD","UPLOAD","IOT","STREAMING",
+  "FIBRA","SINAL","FREQUENCIA","COBERTURA","SMARTPHONE"
+];
+
+/* ======= Gerador da grade e colocador de palavras ======= */
+function makeEmptyGrid(n){
+  const g = [];
+  for(let r=0;r<n;r++){
+    g.push(new Array(n).fill(''));
+  }
+  return g;
+}
+function randInt(n){ return Math.floor(Math.random()*n); }
+const directions = [
+  [1,0],[-1,0],[0,1],[0,-1],[1,1],[-1,-1],[1,-1],[-1,1]
+];
+
+function canPlace(grid, word, r, c, dr, dc){
+  let R = grid.length;
+  for(let i=0;i<word.length;i++){
+    const rr = r + dr*i;
+    const cc = c + dc*i;
+    if(rr<0||rr>=R||cc<0||cc>=R) return false;
+    const ch = grid[rr][cc];
+    if(ch !== '' && ch !== word[i]) return false;
+  }
+  return true;
+}
+function placeWord(grid, word){
+  const R = grid.length;
+  const maxAttempts = 500;
+  for(let attempt=0;attempt<maxAttempts;attempt++){
+    const drdc = directions[randInt(directions.length)];
+    const dr = drdc[0], dc = drdc[1];
+    const startR = randInt(R);
+    const startC = randInt(R);
+    // try normal orientation
+    if(canPlace(grid, word, startR, startC, dr, dc)){
+      for(let i=0;i<word.length;i++){
+        grid[startR + dr*i][startC + dc*i] = word[i];
+      }
+      return {r:startR,c:startC,dr,dc,w:word};
+    }
+    // try reversed
+    const rev = word.split('').reverse().join('');
+    if(canPlace(grid, rev, startR, startC, dr, dc)){
+      for(let i=0;i<rev.length;i++){
+        grid[startR + dr*i][startC + dc*i] = rev[i];
+      }
+      return {r:startR,c:startC,dr,dc,w:word}; // still mark as found word original
+    }
+  }
+  return null;
+}
+
+function fillGrid(grid){
+  const letters = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
+  for(let r=0;r<grid.length;r++){
+    for(let c=0;c<grid.length;c++){
+      if(!grid[r][c] || grid[r][c]==='') grid[r][c] = letters.charAt(randInt(letters.length));
+    }
+  }
+}
+
+/* ======= Render & interação ======= */
+let gridData = makeEmptyGrid(SIZE);
+let placements = [];
+// Normalize words: keep uppercase without special chars (we want to preserve 5G and 4G, IOT)
+const sanitizedWords = WORDS.map(w => w.toUpperCase().replace(/[^A-Z0-9]/g,''));
+for(const w of sanitizedWords){
+  const res = placeWord(gridData, w);
+  if(res) placements.push(res);
+  else console.warn("Não foi possível posicionar:",w);
+}
+fillGrid(gridData);
+
+/* DOM render */
+const table = document.getElementById('grid');
+const wordList = document.getElementById('wordList');
+const totalWordsEl = document.getElementById('totalWords');
+totalWordsEl.textContent = sanitizedWords.length;
+let found = new Set();
+let selectedStart = null;
+let selectedCells = []; // list of [r,c] currently selected visually
+
+function renderGrid(){
+  table.innerHTML='';
+  for(let r=0;r<SIZE;r++){
+    const tr = document.createElement('tr');
+    for(let c=0;c<SIZE;c++){
+      const td = document.createElement('td');
+      td.className='letter';
+      td.dataset.r = r; td.dataset.c = c;
+      td.textContent = gridData[r][c];
+      td.addEventListener('click', onCellClick);
+      tr.appendChild(td);
+    }
+    table.appendChild(tr);
+  }
+}
+function renderWordList(){
+  wordList.innerHTML='';
+  for(const w of sanitizedWords){
+    const div = document.createElement('div');
+    div.className = 'word-item';
+    if(found.has(w)) div.classList.add('word-found');
+    div.textContent = w;
+    // spacer
+    wordList.appendChild(div);
+    const blank = document.createElement('div');
+    blank.style.textAlign='center';
+    blank.textContent = found.has(w) ? '✓' : '';
+    wordList.appendChild(blank);
+  }
+  document.getElementById('foundCount').textContent = found.size;
+}
+
+/* Selection helpers */
+function clearSelectionVisual(){
+  selectedCells.forEach(([r,c])=>{
+    const td = table.rows[r].cells[c];
+    if(td && !td.classList.contains('found')) td.classList.remove('selected');
+  });
+  selectedCells = [];
+  selectedStart = null;
+}
+function markFound(cells, word){
+  cells.forEach(([r,c])=>{
+    const td = table.rows[r].cells[c];
+    if(td){
+      td.classList.add('found');
+      td.classList.remove('selected');
+    }
+  });
+  found.add(word);
+  renderWordList();
+  if(found.size === sanitizedWords.length){
+    stopTimer();
+    setTimeout(()=> alert("Parabéns! Você encontrou todas as palavras! Tempo: " + formatTime(elapsedSeconds)),200);
+  }
+}
+
+/* Given start and end coords, returns list of cells in straight line or null */
+function getLineCells(r1,c1,r2,c2){
+  const dr = Math.sign(r2-r1);
+  const dc = Math.sign(c2-c1);
+  // check straight line (horizontal, vertical, diagonal)
+  if(!( (r1===r2) || (c1===c2) || (Math.abs(r2-r1)===Math.abs(c2-c1)) )) return null;
+  const cells = [];
+  let r = r1, c = c1;
+  while(true){
+    cells.push([r,c]);
+    if(r===r2 && c===c2) break;
+    r += dr; c += dc;
+  }
+  return cells;
+}
+
+/* When user clicks a cell */
+function onCellClick(e){
+  const r = parseInt(this.dataset.r,10);
+  const c = parseInt(this.dataset.c,10);
+  // If cell already found, ignore
+  if(this.classList.contains('found')) return;
+  if(!selectedStart){
+    selectedStart = [r,c];
+    this.classList.add('selected');
+    selectedCells = [[r,c]];
+    return;
+  } else {
+    const [r1,c1] = selectedStart;
+    const cells = getLineCells(r1,c1,r,c);
+    if(!cells){
+      // invalid selection, restart selection
+      clearSelectionVisual();
+      selectedStart = [r,c];
+      this.classList.add('selected');
+      selectedCells = [[r,c]];
+      return;
+    }
+    // highlight cells visually
+    clearSelectionVisual();
+    cells.forEach(([rr,cc])=>{
+      const td = table.rows[rr].cells[cc];
+      td.classList.add('selected');
+    });
+    selectedCells = cells;
+
+    // build string
+    const letters = cells.map(([rr,cc])=>gridData[rr][cc]).join('');
+    const rev = letters.split('').reverse().join('');
+    // check if letters match any target word
+    const match = sanitizedWords.find(w => w === letters || w === rev);
+    if(match && !found.has(match)){
+      // mark found
+      markFound(cells, match);
+    } else {
+      // small feedback: unselect after short delay
+      setTimeout(()=> clearSelectionVisual(), 500);
+    }
+  }
+}
+
+/* ======= Timer ======= */
+let timerInterval = null;
+let elapsedSeconds = 0;
+function formatTime(s){
+  const mm = Math.floor(s/60).toString().padStart(2,'0');
+  const ss = (s%60).toString().padStart(2,'0');
+  return `${mm}:${ss}`;
+}
+function startTimer(){
+  if(timerInterval) return;
+  timerInterval = setInterval(()=> {
+    elapsedSeconds++;
+    document.getElementById('timer').textContent = formatTime(elapsedSeconds);
+  },1000);
+}
+function stopTimer(){
+  if(timerInterval) { clearInterval(timerInterval); timerInterval=null; }
+}
+function resetTimer(){
+  stopTimer();
+  elapsedSeconds = 0;
+  document.getElementById('timer').textContent = "00:00";
+}
+
+/* ======= Controls ======= */
+document.getElementById('startBtn').addEventListener('click', ()=>{
+  startTimer();
+});
+document.getElementById('pauseBtn').addEventListener('click', ()=>{
+  if(timerInterval) { stopTimer(); document.getElementById('pauseBtn').textContent = 'Retomar'; }
+  else { startTimer(); document.getElementById('pauseBtn').textContent = 'Pausar'; }
+});
+document.getElementById('resetBtn').addEventListener('click', ()=>{
+  if(!confirm('Reiniciar o jogo?')) return;
+  // regenerate board
+  gridData = makeEmptyGrid(SIZE);
+  placements = [];
+  for(const w of sanitizedWords){
+    placeWord(gridData,w);
+  }
+  fillGrid(gridData);
+  renderGrid();
+  found = new Set();
+  renderWordList();
+  clearSelectionVisual();
+  resetTimer();
+});
+document.getElementById('showSolution').addEventListener('click', ()=>{
+  // mark all placements as found visually
+  for(const p of placements){
+    let r=p.r, c=p.c, dr=p.dr, dc=p.dc;
+    const w = p.w.toUpperCase().replace(/[^A-Z0-9]/g,'');
+    for(let i=0;i<w.length;i++){
+      const rr = r + dr*i, cc = c + dc*i;
+      const td = table.rows[rr].cells[cc];
+      if(td) td.classList.add('found');
+    }
+    found.add(w);
+  }
+  renderWordList();
+  stopTimer();
+});
+
+/* inicializar */
+renderGrid();
+renderWordList();
+
+</script>
+</body>
+</html>
+
+
+
